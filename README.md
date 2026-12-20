@@ -80,3 +80,11 @@ The test uses port 8787, so stop the running bridge first. It checks the demo AP
 - **Countdown:** Alerts run while the dashboard is open.
 
 The desktop bridge listens on the computer's loopback interface. It is intended for a single local workspace. Avoid editing the same workspace in multiple open dashboard windows because each save writes the entire workspace.
+
+## Publish a Netlify demo
+
+The hosted version is a browser-only demo. Its workspace is saved in the visitor's browser. It cannot access the USB-connected ESP32.
+
+For a manual deploy, run `node scripts/build-netlify.js` in the project folder. In Netlify, open your project, go to **Deploys**, and drag the generated `dist` folder into the manual deploy area. The folder contains `index.html` at its top level.
+
+For a Git-connected deploy, commit the project including `netlify.toml` and `scripts/`. The configuration builds the demo and publishes `dist`. The local USB bridge remains available through `node server.js --port COM3`.

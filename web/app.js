@@ -40,6 +40,21 @@ function toast(message) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 3000);
 }
 async function api(url, data) {
+  if (window.ESPDESK_HOSTED_DEMO) {
+    const key = 'espdesk-hosted-workspace-v1';
+    if (url === 'info') {
+      const size = new TextEncoder().encode(localStorage.getItem(key) || '').length;
+      return {chip:'ESP32 demo',flash:4194304,heap:245760,used:size,total:1500000,led:true,demo:true,hosted:true};
+    }
+    if (url === 'state' && data === undefined) return {state:JSON.parse(localStorage.getItem(key) || 'null')};
+    if (url === 'state') {
+      const json=JSON.stringify(data);
+      if (new TextEncoder().encode(json).length > 20000) throw Error('Workspace limit is 20 KB');
+      localStorage.setItem(key,json); return {ok:true};
+    }
+    if (url === 'led') return {ok:true};
+    throw Error('Unknown demo action');
+  }
   const response = await fetch('/api/' + url, data === undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const result = await response.json();
   if (!response.ok) throw Error(result.error || 'Request failed');
@@ -49,7 +64,7 @@ async function save(next) {
   if (!loaded) { toast('Connect and load the workspace first'); return false; }
   if (saving) { toast('A save is already in progress'); return false; }
   saving = true;
-  try { await api('state', next); state = next; applyTheme(); toast(info?.demo ? 'Saved in demo mode' : 'Saved to ESP32'); return true; }
+  try { await api('state', next); state = next; applyTheme(); toast(info?.hosted ? 'Saved in this browser' : info?.demo ? 'Saved in demo mode' : 'Saved to ESP32'); return true; }
   catch (e) { toast(e.message); return false; }
   finally { saving = false; }
 }

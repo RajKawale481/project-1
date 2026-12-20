@@ -60,7 +60,7 @@ async function body(req) {
   return JSON.parse(data);
 }
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (url.pathname.startsWith('/api/')) {
@@ -101,5 +101,5 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);
   } catch (error) { send(res, 500, { error: error.message }); }
-}).listen(8787, '127.0.0.1', () => console.log('ESPDesk running at http://localhost:8787 (' + (demo ? 'demo' : port) + ')'));
+}).listen(Number(process.env.ESPDESK_PORT || 8787), '127.0.0.1', () => console.log('ESPDesk running at http://localhost:' + server.address().port + ' (' + (demo ? 'demo' : port) + ')'));
 process.on('exit', () => { if (worker) worker.kill(); });

@@ -3,5 +3,5 @@
   "version": "1.0.0",
   "private": true,
   "description": "Local Android-inspired ESP32 desktop",
-  "scripts": { "start": "node server.js", "demo": "node server.js --demo", "test": "node --test tests/bridge.test.js" }
+  "scripts": { "start": "node server.js", "demo": "node server.js --demo", "test": "node --test tests/bridge.test.js", "build:netlify": "node scripts/build-netlify.js" }
 }

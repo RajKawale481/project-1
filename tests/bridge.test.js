@@ -9,17 +9,20 @@ test('demo bridge serves the dashboard and persists workspace data', async () =>
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'espdesk-test-'));
   const child = spawn(process.execPath, ['server.js', '--demo'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, ESPDESK_DEMO_FILE: path.join(folder, 'state.json') },
+    env: { ...process.env, ESPDESK_DEMO_FILE: path.join(folder, 'state.json'), ESPDESK_PORT: '0' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   try {
-    await new Promise((resolve, reject) => {
+    const base = await new Promise((resolve, reject) => {
       const timeout = setTimeout(() => reject(Error('Server startup timed out')), 10000);
-      child.stdout.once('data', () => { clearTimeout(timeout); resolve(); });
+      child.stdout.once('data', chunk => {
+        clearTimeout(timeout);
+        const match = chunk.toString().match(/http:\/\/localhost:(\d+)/);
+        match ? resolve('http://127.0.0.1:' + match[1]) : reject(Error('Unexpected server output'));
+      });
       child.once('exit', code => { clearTimeout(timeout); reject(Error('Server exited: ' + code)); });
       child.once('error', reject);
     });
-    const base = 'http://127.0.0.1:8787';
     const info = await (await fetch(base + '/api/info')).json();
     assert.equal(info.demo, true);
     assert.equal((await (await fetch(base + '/api/state')).json()).state, null);
