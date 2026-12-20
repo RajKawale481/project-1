@@ -1,0 +1,6 @@
+.demo-state.json
+node_modules/
+android/.gradle/
+android/local.properties
+android/**/build/
+*.log
