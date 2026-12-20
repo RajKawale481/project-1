@@ -14,18 +14,18 @@ const paths = {
 };
 const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths[name] + '</svg>';
 const apps = [
-  ['notes','Notes','Write and save notes','#526bd4','#8496ff'],
-  ['tasks','Tasks','Track your to-do list','#18876f','#45bb96'],
-  ['files','Files','Manage text files','#bf7627','#efa94d'],
-  ['calc','Calculator','Quick calculations','#a04f91','#d47cba'],
-  ['voice','Assistant','Commands and speech','#4d6cae','#6c9ee8'],
-  ['clock','Clock','Time and countdown','#417997','#65b3cf'],
-  ['device','Device','ESP32 information','#6655ad','#9781e1'],
-  ['settings','Settings','Workspace preferences','#566a84','#879ab5']
+  ['notes','Notes','Write and save notes','#b4a4fa','#e4dcff'],
+  ['tasks','Tasks','Track your to-do list','#80d7bb','#d1f5e8'],
+  ['files','Files','Manage text files','#f7bd77','#ffe6bd'],
+  ['calc','Calculator','Quick calculations','#f0a6bf','#ffe0e9'],
+  ['voice','Assistant','Commands and speech','#8dbbf6','#d4e7ff'],
+  ['clock','Clock','Time and countdown','#86cfdf','#d3f2f5'],
+  ['device','Device','ESP32 information','#b2a5ef','#e5dfff'],
+  ['settings','Settings','Workspace preferences','#a9b9d2','#e1e9f5']
 ];
 const byId = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const defaults = () => ({notes:[],tasks:[],files:[],settings:{theme:'dark',speak:false},timerEnd:0});
+const defaults = () => ({notes:[],tasks:[],files:[],settings:{theme:'light',speak:false},timerEnd:0});
 let state = defaults(), info = null, page = 'home', selected = null, saving = false, led = false, loaded = false;
 let calcValue = '', calcLeft = null, calcOp = null, calcFresh = false, assistantReply = '';
 let toastTimer;
@@ -55,7 +55,10 @@ async function save(next) {
 }
 const copy = () => JSON.parse(JSON.stringify(state));
 const newId = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
-function applyTheme() { document.body.classList.toggle('light', state.settings?.theme === 'light'); }
+function applyTheme() {
+  document.body.classList.toggle('light', state.settings?.theme !== 'dark');
+  document.body.classList.toggle('dark', state.settings?.theme === 'dark');
+}
 function speak(message, force = false) {
   if (!force && !state.settings?.speak) return;
   if (window.DeskSpeech) {
@@ -68,6 +71,7 @@ function speak(message, force = false) {
   speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(message); utterance.voice = voice; speechSynthesis.speak(utterance);
 }
 function go(target, item = null) {
+  if (page !== target || selected !== item) history.pushState({page:target,selected:item},'', '#'+target);
   page = target; selected = item; render(); window.scrollTo(0,0);
 }
 function card(app) {
@@ -81,14 +85,18 @@ function installedGrid() {
   return '<div class="grid">' + installedApps.map(installedCard).join('') + '</div>';
 }
 function head(title, description) {
-  return '<div class="pagehead"><button class="back" data-open="home" aria-label="Home">' + icon('back') + '</button><div><h1>' + title + '</h1><p class="sub">' + description + '</p></div></div>';
+  return '<div class="pagehead"><button class="back" data-back aria-label="Go back">' + icon('back') + '</button><div><h1>' + title + '</h1><p class="sub">' + description + '</p></div></div>';
 }
 function section(title, sub, action = '') {
   return '<div class="section-head"><div><h2>' + title + '</h2><p class="sub">' + sub + '</p></div>' + action + '</div>';
 }
 function render() {
   const main = byId('main');
-  for (const [id, active] of [['homeNav',page==='home'],['appsNav',page==='apps'],['deviceNav',page==='device']]) byId(id).classList.toggle('active',active);
+  main.dataset.page=page;
+  for (const [id, active] of [['homeNav',page==='home'],['appsNav',page==='apps'],['deviceNav',page==='device']]) {
+    byId(id).classList.toggle('active',active);
+    if (active) byId(id).setAttribute('aria-current','page'); else byId(id).removeAttribute('aria-current');
+  }
   if (page === 'home') {
     const d = new Date();
     const date = d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
@@ -262,6 +270,17 @@ async function connect() {
   }
 }
 byId('brand').onclick=()=>go('home');
+function openSearch() { if (page !== 'apps') go('apps'); byId('appSearch')?.focus(); }
+byId('searchLaunch').onclick=openSearch;
+history.replaceState({page:'home',selected:null},'',location.pathname);
+window.addEventListener('popstate',e => {
+  page=e.state?.page || 'home'; selected=e.state?.selected || null; render(); window.scrollTo(0,0);
+});
+function back() { if (history.state && page !== 'home') history.back(); else go('home'); }
+document.addEventListener('keydown',e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k') { e.preventDefault(); openSearch(); }
+  if (e.key==='Escape' && !['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)) back();
+});
 byId('homeNav').onclick=()=>go('home');
 byId('appsNav').onclick=()=>go('apps');
 byId('deviceNav').onclick=()=>go('device');
@@ -269,6 +288,7 @@ byId('homeIcon').innerHTML=icon('home');
 byId('appsIcon').innerHTML=icon('apps');
 byId('deviceIcon').innerHTML=icon('device');
 document.addEventListener('click',e => {
+  if (e.target.closest('[data-back]')) { back(); return; }
   const launch=e.target.closest('[data-launch]');
   if (launch && window.AndroidLauncher) { window.AndroidLauncher.launch(installedApps[+launch.dataset.launch].component); return; }
   const el=e.target.closest('[data-open]'); if(el) go(el.dataset.open);
