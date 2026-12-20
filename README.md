@@ -81,9 +81,15 @@ The test uses port 8787, so stop the running bridge first. It checks the demo AP
 
 The desktop bridge listens on the computer's loopback interface. It is intended for a single local workspace. Avoid editing the same workspace in multiple open dashboard windows because each save writes the entire workspace.
 
-## Publish a Netlify demo
+## Publish a hosted demo
 
 The hosted version is a browser-only demo. Its workspace is saved in the visitor's browser. It cannot access the USB-connected ESP32.
+
+## Publish a Vercel demo
+
+The included `vercel.json` builds the same static demo in `dist`. Import the project into Vercel with the project root as the Root Directory and **Other** as the framework preset. Deploy the updated files, including `vercel.json` and `scripts/`. The hosted demo saves data in the visitor's browser.
+
+## Publish a Netlify demo
 
 For a manual deploy, run `node scripts/build-netlify.js` in the project folder. In Netlify, open your project, go to **Deploys**, and drag the generated `dist` folder into the manual deploy area. The folder contains `index.html` at its top level.
 
